@@ -11,12 +11,12 @@ import com.bumptech.glide.Glide
 // 构造函数接收可变的 MutableList<FeedItem>
 class FeedAdapter(private val dataList: MutableList<FeedItem>) : RecyclerView.Adapter<FeedAdapter.FeedViewHolder>() {
 
-    // 【新增方法】让外部可以根据位置获取到数据项 (用于 GridLayoutManager.SpanSizeLookup)
+    // 【核心】获取当前位置的数据项
     fun getItem(position: Int): FeedItem {
         return dataList[position]
     }
 
-    // 【新增方法】用于删除 Item
+    // 【功能一：长按删除】
     fun removeItem(position: Int) {
         // 1. 从数据源中移除
         dataList.removeAt(position)
@@ -26,7 +26,7 @@ class FeedAdapter(private val dataList: MutableList<FeedItem>) : RecyclerView.Ad
         notifyItemRangeChanged(position, itemCount)
     }
 
-    // 【新增方法】用于追加数据 (Load More)
+    // 【功能二：无限加载】
     fun addData(newItems: List<FeedItem>) {
         val startPosition = dataList.size
         dataList.addAll(newItems)
@@ -49,13 +49,12 @@ class FeedAdapter(private val dataList: MutableList<FeedItem>) : RecyclerView.Ad
         holder.tvAuthor.text = item.authorName
         holder.tvLikes.text = "${item.likeCount} 赞"
 
-        // 【图片加载逻辑】
+        // 图片加载逻辑
         val imageUrl = item.coverUrl
         if (!imageUrl.isNullOrEmpty()) {
             holder.ivCover.visibility = View.VISIBLE
             Glide.with(holder.itemView.context)
                 .load(imageUrl)
-                // 增加占位图和错误图，方便调试图片加载问题
                 .placeholder(R.drawable.ic_launcher_foreground)
                 .error(R.drawable.ic_launcher_background)
                 .into(holder.ivCover)
@@ -65,7 +64,7 @@ class FeedAdapter(private val dataList: MutableList<FeedItem>) : RecyclerView.Ad
             Glide.with(holder.itemView.context).clear(holder.ivCover)
         }
 
-        // 【新增代码：长按监听器】
+        // 【长按监听器】
         holder.itemView.setOnLongClickListener {
             val context = holder.itemView.context
 

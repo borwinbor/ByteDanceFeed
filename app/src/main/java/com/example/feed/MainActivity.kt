@@ -4,10 +4,10 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import android.util.Log // 引入 Logcat
 
 class MainActivity : AppCompatActivity() {
 
+    // 使用 lateinit var 可以在 onCreate 中初始化，方便 loadMore 等方法使用
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: FeedAdapter
 
@@ -17,25 +17,25 @@ class MainActivity : AppCompatActivity() {
 
         recyclerView = findViewById<RecyclerView>(R.id.recycler_view)
 
-        // 1. 获取数据并创建 Adapter
-        // 关键修改：调用 .toMutableList() 将不可变的 List 转换为可变的 MutableList
+        // 1. 获取数据并创建 Adapter：必须是可变列表
         val data = MockData.getMockData().toMutableList()
         adapter = FeedAdapter(data)
 
-        // 2. 【核心步骤】创建 GridLayoutManager，总列数为 2
+        // 2. 【核心：混排基础】创建 GridLayoutManager，总列数为 2
         val spanCount = 2
         val layoutManager = GridLayoutManager(this, spanCount)
 
-        // 3. 【核心步骤】设置 SpanSizeLookup 实现混排逻辑
+        // 3. 【核心：混排逻辑】设置 SpanSizeLookup
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
                 val item = adapter.getItem(position)
 
+                // 根据数据项的排版样式，返回跨越的列数
                 return when (item.layoutStyle) {
                     FeedItem.STYLE_SINGLE ->
-                        spanCount // 单列样式：跨越 2 列
+                        spanCount // 单列样式：占满 2 列
                     FeedItem.STYLE_DOUBLE ->
-                        1         // 双列样式：跨越 1 列
+                        1         // 双列样式：占 1 列
                     else ->
                         spanCount
                 }
@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
         recyclerView.layoutManager = layoutManager
         recyclerView.adapter = adapter
 
-        // 5. 【新增代码】无限加载滚动监听
+        // 5. 【核心：无限加载】滚动监听
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
 
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -54,28 +54,29 @@ class MainActivity : AppCompatActivity() {
 
                 if (dy <= 0) return // 只处理向下滑动
 
+                // 使用我们设置的 layoutManager
                 val layoutManager = recyclerView.layoutManager as? GridLayoutManager ?: return
 
                 val totalItemCount = layoutManager.itemCount
                 val lastVisibleItemPosition = layoutManager.findLastVisibleItemPosition()
 
-                // 倒数第 5 个 Item 时开始加载
+                // 倒数第 5 个 Item 时就开始加载
                 val loadingThreshold = 5
 
+                // 如果最后一个可见 Item 位置，已经到达或超过了倒数第5个 Item
                 if (lastVisibleItemPosition >= totalItemCount - loadingThreshold) {
-                    // 触发加载更多
+
+                    // 实际项目这里需要加锁，防止重复加载，但我们先用模拟函数
                     loadMore()
                 }
             }
         })
-    } // onCreate 方法结束
+    }
 
-    // 【新增方法】模拟加载更多数据
+    // 【无限加载：模拟网络请求】
     private fun loadMore() {
-        // Log.d("LoadMore", "触发加载更多")
-
-        // 实际项目中这里要加一个 isLoading 锁，避免重复请求。
-        // 为了简化，我们只使用 postDelayed 模拟异步请求。
+        // 为了演示，我们只在 Adapter 的 itemCount 小于 50 时才加载，避免无限内存占用
+        if (adapter.itemCount > 50) return
 
         // 延时 1 秒模拟网络请求耗时
         recyclerView.postDelayed({
